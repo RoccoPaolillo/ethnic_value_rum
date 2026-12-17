@@ -14,24 +14,24 @@ to setup
    if random 100 < density [sprout 1
      [
 
-  if relative_size = "ethnic"   [   ifelse random 100 < %majority
+  if relative_size = "ethnic"   [   ifelse random 100 < %native
       [set color blue
-       set shape ifelse-value (random 100 < %liberal_maj) ["circle"]["square"]          ; attributes of agents
+       set shape ifelse-value (random 100 < %liberal_nat) ["circle"]["square"]          ; attributes of agents
      ]
 
       [set color orange
-       set shape ifelse-value (random 100 < %liberal_min) ["circle"]["square"]
+       set shape ifelse-value (random 100 < %liberal_mig) ["circle"]["square"]
      ]
         ]
 
 
-  if relative_size = "value" [ ifelse random 100 < %majority
+  if relative_size = "value" [ ifelse random 100 < %native
       [set color blue
-       set shape ifelse-value (random 100 < %liberal_maj) ["circle"]["square"]          ; attributes of agents
+       set shape ifelse-value (random 100 < %liberal_nat) ["circle"]["square"]          ; attributes of agents
       ]
 
       [set color orange
-        set shape ifelse-value (random 100 < (100 - %liberal_maj)) ["circle"]["square"]
+        set shape ifelse-value (random 100 < (100 - %liberal_nat)) ["circle"]["square"]
       ]
         ]
 
@@ -41,7 +41,6 @@ to setup
      ]
     ]
   ]
-;  update-globals
   reset-ticks
  end
 
@@ -50,7 +49,6 @@ to setup
 
 to go
   move-turtles       ; relocation decision of turtles
- ; update-globals
 tick
 end
 
@@ -65,8 +63,8 @@ to move-turtles          ; here the relocation decision, with the beta distribut
         ifelse-value (shape = "square") [con_eth][lib_val]
       ][
         ifelse-value (shape = "square")
-        [ ifelse-value (color = blue) [eth_con_maj][eth_con_min]]
-        [ ifelse-value (color = blue) [val_lib_maj][val_lib_min]]
+        [ ifelse-value (color = blue) [eth_con_nat][eth_con_mig]]
+        [ ifelse-value (color = blue) [val_lib_nat][val_lib_mig]]
       ]
     ]
 
@@ -76,8 +74,8 @@ to move-turtles          ; here the relocation decision, with the beta distribut
         ifelse-value (shape = "square") [con_val][lib_eth]
       ][
     ifelse-value (shape = "square")
-        [ifelse-value (color =  blue) [val_con_maj][val_con_min]]
-        [ifelse-value (color = blue) [eth_lib_maj][eth_lib_min]]
+        [ifelse-value (color =  blue) [val_con_nat][val_con_mig]]
+        [ifelse-value (color = blue) [eth_lib_nat][eth_lib_mig]]
       ]
 
     ]
@@ -125,13 +123,9 @@ to-report utility [sim tot]  ; utility function: sim = number similar (neighborh
 
  end
 
-;to update-globals
-;  let similar-eth sum [ count (turtles-on neighbors) with [color = [color] of myself] ] of turtles
-;  let similar-val sum [ count (turtles-on neighbors) with [shape = [shape] of myself] ] of turtles
-;  let total-neighbors sum [ count (turtles-on neighbors)  ] of turtles
-;  set percent-similar-eth (similar-eth / total-neighbors)
-;  set percent-similar-val (similar-val / total-neighbors)
-;end
+
+
+; list of reporters, e.g. to refer to in BehaviorSpace etc.
 
 to-report	et_gl	report	mean [count (turtles-on neighbors) with [color = [color] of myself] / count (turtles-on neighbors) ] of turtles with [ count (turtles-on neighbors) >= 1]	end
 to-report	et_sq	report	mean [count (turtles-on neighbors) with [color = [color] of myself] / count (turtles-on neighbors) ] of turtles with [ count (turtles-on neighbors) >= 1 and shape = "square"]	end
@@ -142,7 +136,6 @@ to-report	et_sq_bl	report	mean [count (turtles-on neighbors) with [color = [colo
 to-report	et_cl_bl	report	mean [count (turtles-on neighbors) with [color = [color] of myself] / count (turtles-on neighbors) ] of turtles with [ count (turtles-on neighbors) >= 1 and shape = "circle" and color = blue]	end
 to-report	et_sq_or	report	mean [count (turtles-on neighbors) with [color = [color] of myself] / count (turtles-on neighbors) ] of turtles with [ count (turtles-on neighbors) >= 1 and shape = "square" and color = orange]	end
 to-report	et_cl_or	report	mean [count (turtles-on neighbors) with [color = [color] of myself] / count (turtles-on neighbors) ] of turtles with [ count (turtles-on neighbors) >= 1 and shape = "circle" and color = orange]	end
-
 
 to-report	vl_gl	report	mean [count (turtles-on neighbors) with [shape = [shape] of myself] / count (turtles-on neighbors) ] of turtles with [ count (turtles-on neighbors) >= 1]	end
 to-report	vl_sq	report	mean [count (turtles-on neighbors) with [shape = [shape] of myself] / count (turtles-on neighbors) ] of turtles with [ count (turtles-on neighbors) >= 1 and shape = "square"]	end
@@ -190,6 +183,154 @@ to-report	cls_den_bl	report	((mean [ count (turtles-on neighbors)] of turtles wi
 to-report	cls_den_or	report	((mean [ count (turtles-on neighbors)] of turtles with [ color = orange] / 8 ) / (count turtles /  count patches))	end
 to-report	cls_den_sq	report	((mean [ count (turtles-on neighbors)] of turtles with [ shape = "square"] / 8 ) / (count turtles /  count patches))	end
 to-report	cls_den_cl	report	((mean [ count (turtles-on neighbors)] of turtles with [ shape = "circle"] / 8 ) / (count turtles /  count patches))	end
+
+;; NEW REPORTS
+; moore-tunable neighborhood
+
+to-report moore-neighbors [r]
+  let offsets n-values (2 * r + 1) [ i -> i - r ]
+  let result nobody
+  foreach offsets [ x-off ->
+    foreach offsets [ y-off ->
+      if not (x-off = 0 and y-off = 0) [
+        let p patch-at x-off y-off
+        if p != nobody [
+          set result (patch-set result p)
+        ]
+      ]
+    ]
+  ]
+  report result
+end
+
+to-report	mr_et_sq_bl	report	mean [count (turtles-on moore-neighbors coarse_moore) with [color = [color] of myself] / count (turtles-on moore-neighbors coarse_moore) ] of turtles with [ count (turtles-on neighbors) >= 1 and shape = "square" and color = blue]	end
+to-report	mr_et_cl_bl	report	mean [count (turtles-on moore-neighbors coarse_moore) with [color = [color] of myself] / count (turtles-on moore-neighbors coarse_moore) ] of turtles with [ count (turtles-on neighbors) >= 1 and shape = "circle" and color = blue]	end
+to-report	mr_et_sq_or	report	mean [count (turtles-on moore-neighbors coarse_moore) with [color = [color] of myself] / count (turtles-on moore-neighbors coarse_moore) ] of turtles with [ count (turtles-on neighbors) >= 1 and shape = "square" and color = orange]	end
+to-report	mr_et_cl_or	report	mean [count (turtles-on moore-neighbors coarse_moore) with [color = [color] of myself] / count (turtles-on moore-neighbors coarse_moore) ] of turtles with [ count (turtles-on neighbors) >= 1 and shape = "circle" and color = orange]	end
+to-report	mr_vl_sq_bl	report	mean [count (turtles-on moore-neighbors coarse_moore) with [ shape = [ shape] of myself] / count (turtles-on moore-neighbors coarse_moore) ] of turtles with [ count (turtles-on neighbors) >= 1 and shape = "square" and color = blue]	end
+to-report	mr_vl_cl_bl	report	mean [count (turtles-on moore-neighbors coarse_moore) with [shape = [shape] of myself] / count (turtles-on moore-neighbors coarse_moore) ] of turtles with [ count (turtles-on neighbors) >= 1 and shape = "circle" and color = blue]	end
+to-report	mr_vl_sq_or	report	mean [count (turtles-on moore-neighbors coarse_moore) with [shape = [shape] of myself] / count (turtles-on moore-neighbors coarse_moore) ] of turtles with [ count (turtles-on neighbors) >= 1 and shape = "square" and color = orange]	end
+to-report	mr_vl_cl_or	report	mean [count (turtles-on moore-neighbors coarse_moore) with [shape = [shape] of myself] / count (turtles-on moore-neighbors coarse_moore) ] of turtles with [ count (turtles-on neighbors) >= 1 and  shape = "circle" and color = orange]	end
+
+; entropy
+; ethnic
+to-report shannon-entropy [proportions]
+
+  let m length proportions
+  let entropy 0
+
+  foreach proportions [ p ->
+    if p > 0 [
+      set entropy entropy - (p * (ln p / ln m))
+    ]
+  ]
+
+  report entropy
+
+end
+
+to-report local-entropy-et [r]
+
+  let neigh turtles-on moore-neighbors r
+  let n count neigh
+
+  if n = 0 [ report -1 ]
+
+  let p-bl (count neigh with [color = blue]) / n
+  let p-or (count neigh with [color = orange]) / n
+
+  report shannon-entropy (list p-bl p-or)
+
+end
+
+to-report mr_entropy_et_gl
+
+  let focal turtles with [
+    count (turtles-on neighbors) >= 1
+  ]
+
+  if not any? focal [ report -1 ]
+
+  report mean [local-entropy-et coarse_moore] of focal
+
+end
+
+to-report global-entropy-et
+
+  let n count turtles
+
+  if n = 0 [ report -1 ]
+
+  let p-bl (count turtles with [color = blue]) / n
+  let p-or (count turtles with [color = orange]) / n
+
+  report shannon-entropy (list p-bl p-or)
+
+end
+
+to-report mr_H_et_gl
+
+  let E-global global-entropy-et
+  let E-local mr_entropy_et_gl
+
+  if E-global <= 0 [ report false ]
+  if E-local < 0 [ report false ]
+
+  report 1 - (E-local / E-global)
+
+end
+
+; value
+to-report local-entropy-vl [r]
+
+  let neigh turtles-on moore-neighbors r
+  let n count neigh
+
+  if n = 0 [ report -1 ]
+
+  let p-sq (count neigh with [shape = "square" ]) / n
+  let p-cl (count neigh with [shape = "circle"]) / n
+
+  report shannon-entropy (list p-sq p-cl)
+
+end
+
+to-report mr_entropy_vl_gl
+
+  let focal turtles with [
+    count (turtles-on neighbors) >= 1
+  ]
+
+  if not any? focal [ report -1 ]
+
+  report mean [local-entropy-vl coarse_moore] of focal
+
+end
+
+to-report global-entropy-vl
+
+  let n count turtles
+
+  if n = 0 [ report -1 ]
+
+  let p-sq (count turtles with [shape = "square"]) / n
+  let p-cl (count turtles with [shape = "circle"]) / n
+
+  report shannon-entropy (list p-sq p-cl)
+
+end
+
+to-report mr_H_vl_gl
+
+  let V-global global-entropy-vl
+  let V-local mr_entropy_vl_gl
+
+  if V-global <= 0 [ report false ]
+  if V-local < 0 [ report false ]
+
+  report 1 - (V-local / V-global)
+
+end
 @#$#@#$#@
 GRAPHICS-WINDOW
 325
@@ -238,8 +379,8 @@ SLIDER
 11
 320
 44
-%majority
-%majority
+%native
+%native
 50
 100
 50.0
@@ -287,8 +428,8 @@ SLIDER
 47
 215
 80
-%liberal_maj
-%liberal_maj
+%liberal_nat
+%liberal_nat
 0
 100
 80.0
@@ -302,8 +443,8 @@ SLIDER
 48
 318
 81
-%liberal_min
-%liberal_min
+%liberal_mig
+%liberal_mig
 0
 100
 20.0
@@ -372,11 +513,11 @@ SLIDER
 368
 198
 401
-eth_con_maj
-eth_con_maj
+eth_con_nat
+eth_con_nat
 0
 20
-0.0
+20.0
 1
 1
 NIL
@@ -387,11 +528,11 @@ SLIDER
 471
 194
 504
-val_lib_maj
-val_lib_maj
+val_lib_nat
+val_lib_nat
 0
 20
-0.0
+20.0
 1
 1
 NIL
@@ -402,11 +543,11 @@ SLIDER
 508
 193
 541
-eth_lib_maj
-eth_lib_maj
+eth_lib_nat
+eth_lib_nat
 0
 1
-0.0
+1.0
 0.1
 1
 NIL
@@ -417,8 +558,8 @@ SLIDER
 407
 197
 440
-val_con_maj
-val_con_maj
+val_con_nat
+val_con_nat
 0
 1
 0.0
@@ -432,11 +573,11 @@ SLIDER
 371
 317
 404
-eth_con_min
-eth_con_min
+eth_con_mig
+eth_con_mig
 0
 20
-0.0
+20.0
 1
 1
 NIL
@@ -447,11 +588,11 @@ SLIDER
 507
 317
 540
-eth_lib_min
-eth_lib_min
+eth_lib_mig
+eth_lib_mig
 0
 1
-0.0
+1.0
 0.1
 1
 NIL
@@ -462,11 +603,11 @@ SLIDER
 471
 316
 504
-val_lib_min
-val_lib_min
+val_lib_mig
+val_lib_mig
 0
 20
-0.0
+20.0
 1
 1
 NIL
@@ -477,8 +618,8 @@ SLIDER
 407
 318
 440
-val_con_min
-val_con_min
+val_con_mig
+val_con_mig
 0
 1
 0.0
@@ -570,7 +711,7 @@ CHOOSER
 dominant_distribution
 dominant_distribution
 "global" "by-value" "group-type"
-0
+2
 
 SLIDER
 125
@@ -581,7 +722,7 @@ con_eth
 con_eth
 0
 20
-7.0
+20.0
 1
 1
 NIL
@@ -596,7 +737,7 @@ lib_eth
 lib_eth
 0
 1
-0.8
+0.0
 0.1
 1
 NIL
@@ -611,7 +752,7 @@ con_val
 con_val
 0
 1
-0.6
+0.0
 0.1
 1
 NIL
@@ -626,7 +767,7 @@ lib_val
 lib_val
 0
 20
-0.0
+20.0
 1
 1
 NIL
@@ -805,7 +946,7 @@ CHOOSER
 secondary_distribution
 secondary_distribution
 "global" "by-value" "group-type"
-0
+2
 
 CHOOSER
 350
@@ -850,14 +991,83 @@ count turtles with [shape = \"square\"] / count turtles
 1
 11
 
+SLIDER
+607
+570
+779
+603
+coarse_moore
+coarse_moore
+0
+100
+17.0
+1
+1
+NIL
+HORIZONTAL
+
+BUTTON
+619
+607
+768
+640
+spatial_entropy_ethnic
+show mr_H_et_gl
+NIL
+1
+T
+OBSERVER
+NIL
+NIL
+NIL
+NIL
+1
+
+BUTTON
+619
+642
+768
+675
+spatial_entropy_value
+show mr_H_vl_gl
+NIL
+1
+T
+OBSERVER
+NIL
+NIL
+NIL
+NIL
+1
+
+TEXTBOX
+352
+603
+613
+668
+Reardon & Sullivan Spatial entropy\nSensible to the radius of coarse Moore neighborhood\n1: complete homogeneity\n0: the Moore neighborhood reflects the global entropy\nIt does not report which group is
+10
+0.0
+1
+
 @#$#@#$#@
+# NEW REPORTS: they do not affect the previous dynamics
+
+At the end of code tab and interface
+* coarse_moore: it lets manipulate the radius of Moore neighborhood. It excludes the caller agent like NetLogo's neighbors. If set to 1, it is equal to neighbors used in the dynamics. The reporters mr_* use this to show how exposure varies by the radius
+* button spatial_enthropy_ethnic: it prints mr_H_et_gl: the spatial information index by Reardon and Sullivan for the ethnic dimension. Taking the proportions between ethnic groups, it computes the global entropy for ethnicity over the entropy at the spatial scale determined by coarse_moore.
+* button spatial_enthropy_value: it prints mr_H_vl_gl: the spatial information index by Reardon and Sullivan for the value dimension. Taking the proportions between value groups, it computes the global entropy for value over the entropy at the spatial scale determined by coarse_moore.
+
+1: homogeneous spatial units, 0: spatial units replicate the global entropy. It does not account for what group it actually is.
+Differently from the original index, it excludes the caller agent.
+
 # WHAT IS IT?
 
 The model is a discrete choice model for spatial sorting in urban diversity. The work stems from the framework of super-diversity and how diversity is experienced over different intersecting categories in addition to ethnicity. The model aims at reproducing hybrid forms of spatial sorting, where segregation patterns between integration, assimilation or segregation for the two dimensions can emerge. The main parameters of the model are the strength of preferences and their relative ranking between dominant and secondary preferences to different types of agents, and relative sizes for types of agents and ethnic groups. Liberal agents are driven by value similarity more than ethnic membership; conservative agents are driven more by ethnic membership than value similarity, but both hold both types of preferences to different ranking.
 
 # HOW IT WORKS?
 
-Agents make a decision between their current location and an alternative empty spot, computing utility derived from the two spots as linear combination of their ethnic utility and value utility. Modelled as a linear function, utility is commputed as the proportion of agents similar for that dimension the Moore neighborhood of each spot. The softmax function is implemented to calculate the probability to select the alternative spot compared to current one, including a random term in the relocation decision. Parameters of determinism (*ß*) influence how much the observed differences in neighborhoods (systemic utility) will matter over the random term in the relocation decision. Dominant preferences for each agent-type are modelled as tunable parameters, secondary preferences are computed as weighted function of dominant preferences:
+Agents make a decision between their current location and an alternative empty spot, computing utility derived from the two spots as a linear combination of their ethnic utility and value utility. Modelled as a linear function, utility is commputed as the proportion of agents similar for that dimension in the Moore neighborhood of each spot. The softmax function is implemented to calculate the probability to select the alternative spot compared to current one, including a random term in the relocation decision. Parameters of determinism (*ß*) influence how much the observed differences in neighborhoods (systemic utility) will matter over the random term in the relocation decision. Dominant preferences for each agent-type are modelled as tunable parameters, secondary preferences are computed as weighted function of dominant preferences:
 
 Secondary preference = *ß dominant * w*
 
@@ -873,87 +1083,37 @@ w = 0.5: Secondary preference = (dominant preference * 0.5) i.e. half of it
 ## Initialization
 
 * density: density of population
-* %majority: percentage of native population over migrant population
-* %liberal_maj: percentage of liberal natives over conservative natives
-* %liberal_min: percentage of liberal migrants over conservative migrants
+* %native: percentage of native population over migrant population
+* %liberal_nat: percentage of liberal natives over conservative natives
+* %liberal_mig: percentage of liberal migrants over conservative migrants
 * relative_size: allows for equal or unequal distribution of liberals between ethnic groups:
-	* ethnic: the value distribution of agents between ethnic groups is independent: tunable with %liberal_maj for distribution within native population and $liberal_min for distribution within the migrant population
-	* value: the conditional probability of liberal agents in the migrant group is computed as complementary to the distribution of liberal natives: %liberal_maj for the conditional probability of agents of the native group to be liberal, (100 - %liberal_maj) for the conditional probability of agents of the migrant group to be liberal [this was adopted also to reduce the number of conditions to run in BehaviorSpce]
+	* ethnic: the value distribution of agents between ethnic groups is independent: tunable with %liberal_nat for distribution within native population and %liberal_mig for distribution within the migrant population
+	* value: the conditional probability of liberal agents in the migrant group is computed as complementary to the distribution of liberal natives: %liberal_nat for the conditional probability of agents of the native group to be liberal, (100 - %liberal_nat) for the conditional probability of agents of the migrant group to be liberal [this was adopted also to reduce the number of conditions to run in BehaviorSpace]
 
 ## Preference distribution
-The distribution of dominant preference (*ß*) and weight (*w*) to compute the secondary preference can be distributed globally or more deeply to different group-type. This was functional to study inter-dependent effects in the experimental conditions of the manuscript:
+The distribution of dominant preference (*ß*) and weight to compute the secondary preference (*w*) can be distributed globally or specific to different group-types. This is functional to study inter-dependent effects of groups' preferences:
 
 * dominant_distribution: distribution of dominat preference (*ß*)
-* secondary_distribution: distribution of weight (*w*) to compute secondary preference
+* secondary_distribution: distribution of weight to compute secondary preference (*w*)
+
 For both:
-	* global: globally independent of ethnic membership or value-orientation of agents
-	* by-value: depending on the value-orientation of agents independently on the ethnic membership
-	* group-type: depending on the joint category of group-type due to ethnicity and value-orientation 
+	* global: global distribution independent of ethnic membership or value-orientation of agents
+	* by-value: distribution conditional to the value-orientation of agents, independently on the ethnic membership
+	* group-type: distribution conditional to the joint category of group-type due to ethnicity and value-orientation 
 
-See "Things to notice" section in relation to experimental conditions reported in the manuscript and registered in Behaviourspace
+## Things to notice
 
-# Things to notice (experiments reported)
+The outputs of the model are:
 
-In each condition, "density" parameter set to 70. The list reports the conditions and parameters of interest for each experiment in BehaviorSpace and figures in manuscript. For the range of values of cited parameters, see BehaviorSpace or figures in the manuscript.
+* neighborhood density, defined as the proportion of occupied cells in the 8-cell Moore neighborhood
+* value exposure, defined as the proportion of value-similar agents among agents in the Moore neighborhood
+* ethnic exposure, defined as the proportion of ethnic-similar agents among agents in the Moore neighborhood
 
-## Baseline condition:
+Value and ethnic exposure are computed for agents with at least one other agent in the Moore neighborhood. In the custom reporters and in the plots in the interface, results are aggregated on the average.
 
-### basic (Fig.3)
-* relative_size "ethnic"
-* %majority: 50, %liberal_maj:50, %liberal_min:50
-* dominant_distribution: global > dominant
-* seondary_distribution: global > secondary
+The main result of model is the ethnic integration of liberal agents and the unintended value segregation of ethnically oriented conservatives, together with differences in neighborhood density between the two groups. Users can explore how these mechanisms change as the strength of dominant and secondary preferences varies, and how different combinations of preferences and intersecting group compositions generate hybrid forms of segregation.
 
-
-### sens_lib, sens_cons (Fig.4)
-* relative_size "ethnic"
-* %majority: 50, %liberal_maj:50, %liberal_min:50
-* dominant_distribution: by-value > con_eth (conservatives), lib_val (liberals)
-* seondary_distribution: by-value > con_val (conservatives, lib_eth (liberals)
-	
-
-## Increase in secondary preferences:
-
-### basic_libeth (Fig.5), basic_conval (Fig.6)
-* relative_size "ethnic"
-* %majority: 50, %liberal_maj:50, %liberal_min:50
-* dominant_distribution: by-value > con_eth (conservatives), lib_val (liberals)
-* seondary_distribution: by-value > con_val (conservatives), lib_eth (liberals)
-
-
-## Asymmetric conditions:
-
-### valuesize (Fig.8, Fig.9, Annex A)
-* relative_size "value"
-* %majority: 50, %liberal_ma:50,60,70,80
-* dominant_distribution: group-type > 
-	eth_con_maj (conservative native),
-	eth_con_min (conservative migrant),
-	val_lib_maj (liberal native),
-	val_lib_min (liberal migrant) 
-* seondary_distribution: group-type > 
-	val_con_maj (conservative native),
-	val_con_min (conservative migrant),
-	eth_lib_maj (liberal native),
-	eth_lib_min (liberal minority)
-
-### ethnicsize (Annex B)
-	* relative_size "ethnic"
-	* %majority: 50,60,70,80, %liberal_maj:50, %liberal_min:50
-	* dominant_distribution: group-type > 
-	eth_con_maj (conservative native),
-	eth_con_min (conservative migrant),
-	val_lib_maj (liberal native),
-	val_lib_min (liberal migrant) 
-	* seondary_distribution: group-type > 
-	val_con_maj (conservative native),
-	val_con_min (conservative migrant),
-	eth_lib_maj (liberal native),
-	eth_lib_min (liberal minority)
-
-# Credit and references
-
-Rocco Paolillo, in collaboration with Andreas Flache
+BehaviorSpace in the current file is configured to explore the main experimental scenarios through customized reporters.
 @#$#@#$#@
 default
 true
@@ -1326,16 +1486,16 @@ NetLogo 6.4.0
     <enumeratedValueSet variable="relative_size">
       <value value="&quot;ethnic&quot;"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%majority">
+    <enumeratedValueSet variable="%native">
       <value value="50"/>
       <value value="60"/>
       <value value="70"/>
       <value value="80"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%liberal_maj">
+    <enumeratedValueSet variable="%liberal_nat">
       <value value="50"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%liberal_min">
+    <enumeratedValueSet variable="%liberal_mig">
       <value value="50"/>
     </enumeratedValueSet>
     <enumeratedValueSet variable="dominant_distribution">
@@ -1360,30 +1520,30 @@ NetLogo 6.4.0
     <enumeratedValueSet variable="lib_eth">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_con_maj">
+    <enumeratedValueSet variable="eth_con_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_con_min">
+    <enumeratedValueSet variable="eth_con_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_con_maj">
+    <enumeratedValueSet variable="val_con_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_con_min">
+    <enumeratedValueSet variable="val_con_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_lib_maj">
+    <enumeratedValueSet variable="val_lib_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_lib_min">
+    <enumeratedValueSet variable="val_lib_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_lib_maj">
+    <enumeratedValueSet variable="eth_lib_nat">
       <value value="0"/>
       <value value="0.5"/>
       <value value="1"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_lib_min">
+    <enumeratedValueSet variable="eth_lib_mig">
       <value value="0"/>
       <value value="0.5"/>
       <value value="1"/>
@@ -1453,16 +1613,16 @@ NetLogo 6.4.0
     <enumeratedValueSet variable="relative_size">
       <value value="&quot;value&quot;"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%majority">
+    <enumeratedValueSet variable="%native">
       <value value="50"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%liberal_maj">
+    <enumeratedValueSet variable="%liberal_nat">
       <value value="50"/>
       <value value="60"/>
       <value value="70"/>
       <value value="80"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%liberal_min">
+    <enumeratedValueSet variable="%liberal_mig">
       <value value="50"/>
     </enumeratedValueSet>
     <enumeratedValueSet variable="dominant_distribution">
@@ -1487,30 +1647,30 @@ NetLogo 6.4.0
     <enumeratedValueSet variable="lib_eth">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_con_maj">
+    <enumeratedValueSet variable="eth_con_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_con_min">
+    <enumeratedValueSet variable="eth_con_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_con_maj">
+    <enumeratedValueSet variable="val_con_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_con_min">
+    <enumeratedValueSet variable="val_con_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_lib_maj">
+    <enumeratedValueSet variable="val_lib_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_lib_min">
+    <enumeratedValueSet variable="val_lib_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_lib_maj">
+    <enumeratedValueSet variable="eth_lib_nat">
       <value value="0"/>
       <value value="0.5"/>
       <value value="1"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_lib_min">
+    <enumeratedValueSet variable="eth_lib_mig">
       <value value="0"/>
       <value value="0.5"/>
       <value value="1"/>
@@ -1580,13 +1740,13 @@ NetLogo 6.4.0
     <enumeratedValueSet variable="relative_size">
       <value value="&quot;ethnic&quot;"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%majority">
+    <enumeratedValueSet variable="%native">
       <value value="50"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%liberal_maj">
+    <enumeratedValueSet variable="%liberal_nat">
       <value value="50"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%liberal_min">
+    <enumeratedValueSet variable="%liberal_mig">
       <value value="50"/>
     </enumeratedValueSet>
     <enumeratedValueSet variable="dominant_distribution">
@@ -1615,28 +1775,28 @@ NetLogo 6.4.0
       <value value="0.5"/>
       <value value="1"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_con_maj">
+    <enumeratedValueSet variable="eth_con_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_con_min">
+    <enumeratedValueSet variable="eth_con_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_con_maj">
+    <enumeratedValueSet variable="val_con_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_con_min">
+    <enumeratedValueSet variable="val_con_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_lib_maj">
+    <enumeratedValueSet variable="val_lib_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_lib_min">
+    <enumeratedValueSet variable="val_lib_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_lib_maj">
+    <enumeratedValueSet variable="eth_lib_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_lib_min">
+    <enumeratedValueSet variable="eth_lib_mig">
       <value value="0"/>
     </enumeratedValueSet>
     <enumeratedValueSet variable="visualize">
@@ -1704,13 +1864,13 @@ NetLogo 6.4.0
     <enumeratedValueSet variable="relative_size">
       <value value="&quot;ethnic&quot;"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%majority">
+    <enumeratedValueSet variable="%native">
       <value value="50"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%liberal_maj">
+    <enumeratedValueSet variable="%liberal_nat">
       <value value="50"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%liberal_min">
+    <enumeratedValueSet variable="%liberal_mig">
       <value value="50"/>
     </enumeratedValueSet>
     <enumeratedValueSet variable="dominant_distribution">
@@ -1736,28 +1896,28 @@ NetLogo 6.4.0
     <enumeratedValueSet variable="lib_eth">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_con_maj">
+    <enumeratedValueSet variable="eth_con_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_con_min">
+    <enumeratedValueSet variable="eth_con_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_con_maj">
+    <enumeratedValueSet variable="val_con_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_con_min">
+    <enumeratedValueSet variable="val_con_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_lib_maj">
+    <enumeratedValueSet variable="val_lib_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_lib_min">
+    <enumeratedValueSet variable="val_lib_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_lib_maj">
+    <enumeratedValueSet variable="eth_lib_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_lib_min">
+    <enumeratedValueSet variable="eth_lib_mig">
       <value value="0"/>
     </enumeratedValueSet>
     <enumeratedValueSet variable="visualize">
@@ -1825,13 +1985,13 @@ NetLogo 6.4.0
     <enumeratedValueSet variable="relative_size">
       <value value="&quot;ethnic&quot;"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%majority">
+    <enumeratedValueSet variable="%native">
       <value value="50"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%liberal_maj">
+    <enumeratedValueSet variable="%liberal_nat">
       <value value="50"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%liberal_min">
+    <enumeratedValueSet variable="%liberal_mig">
       <value value="50"/>
     </enumeratedValueSet>
     <enumeratedValueSet variable="dominant_distribution">
@@ -1857,28 +2017,28 @@ NetLogo 6.4.0
     <enumeratedValueSet variable="lib_eth">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_con_maj">
+    <enumeratedValueSet variable="eth_con_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_con_min">
+    <enumeratedValueSet variable="eth_con_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_con_maj">
+    <enumeratedValueSet variable="val_con_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_con_min">
+    <enumeratedValueSet variable="val_con_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_lib_maj">
+    <enumeratedValueSet variable="val_lib_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_lib_min">
+    <enumeratedValueSet variable="val_lib_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_lib_maj">
+    <enumeratedValueSet variable="eth_lib_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_lib_min">
+    <enumeratedValueSet variable="eth_lib_mig">
       <value value="0"/>
     </enumeratedValueSet>
     <enumeratedValueSet variable="visualize">
@@ -1946,13 +2106,13 @@ NetLogo 6.4.0
     <enumeratedValueSet variable="relative_size">
       <value value="&quot;ethnic&quot;"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%majority">
+    <enumeratedValueSet variable="%native">
       <value value="50"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%liberal_maj">
+    <enumeratedValueSet variable="%liberal_nat">
       <value value="50"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%liberal_min">
+    <enumeratedValueSet variable="%liberal_mig">
       <value value="50"/>
     </enumeratedValueSet>
     <enumeratedValueSet variable="dominant_distribution">
@@ -1975,28 +2135,28 @@ NetLogo 6.4.0
       <value value="0"/>
     </enumeratedValueSet>
     <steppedValueSet variable="lib_eth" first="0" step="0.1" last="1"/>
-    <enumeratedValueSet variable="eth_con_maj">
+    <enumeratedValueSet variable="eth_con_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_con_min">
+    <enumeratedValueSet variable="eth_con_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_con_maj">
+    <enumeratedValueSet variable="val_con_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_con_min">
+    <enumeratedValueSet variable="val_con_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_lib_maj">
+    <enumeratedValueSet variable="val_lib_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_lib_min">
+    <enumeratedValueSet variable="val_lib_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_lib_maj">
+    <enumeratedValueSet variable="eth_lib_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_lib_min">
+    <enumeratedValueSet variable="eth_lib_mig">
       <value value="0"/>
     </enumeratedValueSet>
     <enumeratedValueSet variable="visualize">
@@ -2064,13 +2224,13 @@ NetLogo 6.4.0
     <enumeratedValueSet variable="relative_size">
       <value value="&quot;ethnic&quot;"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%majority">
+    <enumeratedValueSet variable="%native">
       <value value="50"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%liberal_maj">
+    <enumeratedValueSet variable="%liberal_nat">
       <value value="50"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="%liberal_min">
+    <enumeratedValueSet variable="%liberal_mig">
       <value value="50"/>
     </enumeratedValueSet>
     <enumeratedValueSet variable="dominant_distribution">
@@ -2093,33 +2253,118 @@ NetLogo 6.4.0
     <enumeratedValueSet variable="lib_eth">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_con_maj">
+    <enumeratedValueSet variable="eth_con_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_con_min">
+    <enumeratedValueSet variable="eth_con_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_con_maj">
+    <enumeratedValueSet variable="val_con_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_con_min">
+    <enumeratedValueSet variable="val_con_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_lib_maj">
+    <enumeratedValueSet variable="val_lib_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="val_lib_min">
+    <enumeratedValueSet variable="val_lib_mig">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_lib_maj">
+    <enumeratedValueSet variable="eth_lib_nat">
       <value value="0"/>
     </enumeratedValueSet>
-    <enumeratedValueSet variable="eth_lib_min">
+    <enumeratedValueSet variable="eth_lib_mig">
       <value value="0"/>
     </enumeratedValueSet>
     <enumeratedValueSet variable="visualize">
       <value value="&quot;exposure&quot;"/>
     </enumeratedValueSet>
+  </experiment>
+  <experiment name="verify_coarse" repetitions="1" runMetricsEveryStep="false">
+    <setup>setup</setup>
+    <go>go</go>
+    <timeLimit steps="1000"/>
+    <metric>et_sq_bl</metric>
+    <metric>et_cl_bl</metric>
+    <metric>et_sq_or</metric>
+    <metric>et_cl_or</metric>
+    <metric>mr_et_sq_bl</metric>
+    <metric>mr_et_cl_bl</metric>
+    <metric>mr_et_sq_or</metric>
+    <metric>mr_et_cl_or</metric>
+    <metric>mr_vl_sq_bl</metric>
+    <metric>mr_vl_cl_bl</metric>
+    <metric>mr_vl_sq_or</metric>
+    <metric>mr_vl_cl_or</metric>
+    <enumeratedValueSet variable="density">
+      <value value="70"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="relative_size">
+      <value value="&quot;value&quot;"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="%native">
+      <value value="50"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="%liberal_nat">
+      <value value="80"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="%liberal_mig">
+      <value value="20"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="dominant_distribution">
+      <value value="&quot;group-type&quot;"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="secondary_distribution">
+      <value value="&quot;group-type&quot;"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="dominant">
+      <value value="0"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="secondary">
+      <value value="0"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="con_eth">
+      <value value="0"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="lib_val">
+      <value value="0"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="con_val">
+      <value value="0"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="lib_eth">
+      <value value="0"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="eth_con_nat">
+      <value value="20"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="eth_con_mig">
+      <value value="20"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="val_con_nat">
+      <value value="0"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="val_con_mig">
+      <value value="0"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="val_lib_nat">
+      <value value="20"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="val_lib_mig">
+      <value value="20"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="eth_lib_nat">
+      <value value="0"/>
+      <value value="1"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="eth_lib_mig">
+      <value value="1"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="visualize">
+      <value value="&quot;exposure&quot;"/>
+    </enumeratedValueSet>
+    <steppedValueSet variable="coarse_moore" first="1" step="1" last="7"/>
   </experiment>
 </experiments>
 @#$#@#$#@
