@@ -431,45 +431,12 @@ df_coarse <- df_coarse %>% mutate(
 
 df_coarse <- df_coarse %>% select(-c(run,density,step,visualize)) %>%
   group_by(ID,relative_size,dominant_distribution,secondary_distribution,
-    majority,liberal_maj,liberal_min,dominant, secondary,con_eth,lib_val,con_val,lib_eth,eth_con_nat,
+    majority,liberal_nat,liberal_mig,dominant, secondary,con_eth,lib_val,con_val,lib_eth,eth_con_nat,
     eth_con_mig, val_con_nat,val_con_mig,val_lib_nat,val_lib_mig,eth_lib_nat,eth_lib_mig,coarse_moore) %>% 
   summarise_all(c("m"= mean,"sd"= sd)) 
 
-# df_coarse %>%
-#   filter(coarse_moore <= 7) %>%
-#   pivot_longer(
-#     cols =  starts_with("mr_") & ends_with("_m"),
-#     names_to = "coarse",
-#     values_to = "outcome") %>%
-#   mutate(
-#     segregation = case_when(
-#       str_starts(coarse, "mr_et_") ~ "ethnic",
-#       str_starts(coarse, "mr_vl_") ~ "value",
-#       TRUE ~ coarse
-#     ),
-#     group_type = case_when(
-#       str_ends(coarse, "sq_bl_m") ~ "conservative_native",
-#       str_ends(coarse, "sq_or_m") ~ "conservative_migrant",
-#       str_ends(coarse, "cl_bl_m") ~ "liberal_native",
-#       str_ends(coarse, "cl_or_m") ~ "liberal_migrant",
-#       TRUE ~ coarse
-#     )
-#   ) %>%
-#   filter(
-#     group_type == "liberal_migrant"
-#   ) %>%
-#   ggplot(
-#     aes(x = coarse_moore, y = outcome, color = segregation, group = segregation) 
-#   ) +
-#   geom_line() +
-#   geom_point() +
-#   facet_grid(eth_lib_mig ~ eth_lib_nat,
-#               labeller = label_both) +
-#   theme_bw()
-
-df_coarse %>%
+df_coarse <- df_coarse %>%
     mutate(coarse_moore = as.numeric(as.character(coarse_moore))) %>%
- filter(coarse_moore <= 7) %>%
   pivot_longer(
     cols = starts_with("mr_") &
       (ends_with("_m") | ends_with("_sd")),
@@ -489,8 +456,16 @@ df_coarse %>%
       str_ends(coarse, "cl_or") ~ "liberal_migrant",
       TRUE ~ coarse
     )
-  ) %>%
-  filter(group_type == "liberal_migrant") %>%
+  ) 
+
+
+df_coarse %>% 
+ filter(group_type == "liberal_migrant") %>% 
+ filter(coarse_moore <= 8) %>%
+   dplyr::rename(
+  `Ethnic Liberal Native` = eth_lib_nat,
+  `Ethnic Liberal Migrant` = eth_lib_mig
+) %>% 
   ggplot(
     aes(x = coarse_moore, y = m,
         color = segregation, group = segregation)
@@ -502,11 +477,27 @@ df_coarse %>%
     alpha = 0.2,
     colour = NA
   ) +
+  scale_x_continuous(limits = c(0,8), breaks = c(1:8)) +
+  scale_y_continuous(breaks = c(0, 0.25, 0.5, 0.75, 1)) +
+  geom_hline(
+  yintercept = 0.5,
+  linetype = "dashed",
+  color = "black",
+  linewidth = 0.5
+  ) +
   geom_line() +
   geom_point() +
-  facet_grid(eth_lib_mig ~ eth_lib_nat,
-             labeller = label_both) +
+  facet_grid( `Ethnic Liberal Migrant` ~ `Ethnic Liberal Native`,
+  labeller = label_both) +
+  labs(
+  x = "Moore neighbourhood radius",
+  y = "Exposure",
+  color = "Segregation",
+  fill = "Segregation",
+  title = "Liberal Migrants neighborhoods"
+) +
   theme_bw()
+ggsave("review_1/radius_8.jpg")
 
 ```
 
