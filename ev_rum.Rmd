@@ -26,6 +26,7 @@ library(gridExtra)
 library(kableExtra)
 library(RColorBrewer)
 library(ggpubr)
+library(stringr)
 
 # Dataset compilation
 # basic1 <- read.csv("BACK/DATA/03_03_2022/basic.csv",sep =",",skip = 6)
@@ -417,6 +418,95 @@ ggplot(aes(x = dominant, y = Segra_asm,shape = outcome, color = as.factor(eth_li
 guides(shape = guide_legend(title = "Outcome",order = 2), color = guide_legend(title = "w ethnic\nliberal migrant",order = 1))
  ggsave("img_analysis/asym_migrantdensity.jpg",width = 6,height = 5)
 
+
+```
+
+```{r coarse_test, include = FALSE}
+
+df_coarse <- readxl::read_excel("review_1/coarse_test.xlsx")
+df_coarse <- df_coarse %>% mutate(
+  coarse_moore = as.numeric(coarse_moore)
+) %>%
+  mutate(across(27:38, as.numeric))
+
+df_coarse <- df_coarse %>% select(-c(run,density,step,visualize)) %>%
+  group_by(ID,relative_size,dominant_distribution,secondary_distribution,
+    majority,liberal_maj,liberal_min,dominant, secondary,con_eth,lib_val,con_val,lib_eth,eth_con_nat,
+    eth_con_mig, val_con_nat,val_con_mig,val_lib_nat,val_lib_mig,eth_lib_nat,eth_lib_mig,coarse_moore) %>% 
+  summarise_all(c("m"= mean,"sd"= sd)) 
+
+# df_coarse %>%
+#   filter(coarse_moore <= 7) %>%
+#   pivot_longer(
+#     cols =  starts_with("mr_") & ends_with("_m"),
+#     names_to = "coarse",
+#     values_to = "outcome") %>%
+#   mutate(
+#     segregation = case_when(
+#       str_starts(coarse, "mr_et_") ~ "ethnic",
+#       str_starts(coarse, "mr_vl_") ~ "value",
+#       TRUE ~ coarse
+#     ),
+#     group_type = case_when(
+#       str_ends(coarse, "sq_bl_m") ~ "conservative_native",
+#       str_ends(coarse, "sq_or_m") ~ "conservative_migrant",
+#       str_ends(coarse, "cl_bl_m") ~ "liberal_native",
+#       str_ends(coarse, "cl_or_m") ~ "liberal_migrant",
+#       TRUE ~ coarse
+#     )
+#   ) %>%
+#   filter(
+#     group_type == "liberal_migrant"
+#   ) %>%
+#   ggplot(
+#     aes(x = coarse_moore, y = outcome, color = segregation, group = segregation) 
+#   ) +
+#   geom_line() +
+#   geom_point() +
+#   facet_grid(eth_lib_mig ~ eth_lib_nat,
+#               labeller = label_both) +
+#   theme_bw()
+
+df_coarse %>%
+    mutate(coarse_moore = as.numeric(as.character(coarse_moore))) %>%
+ filter(coarse_moore <= 7) %>%
+  pivot_longer(
+    cols = starts_with("mr_") &
+      (ends_with("_m") | ends_with("_sd")),
+    names_to = c("coarse", ".value"),
+    names_pattern = "(.*)_(m|sd)$"
+  ) %>%
+  mutate(
+    segregation = case_when(
+      str_starts(coarse, "mr_et_") ~ "ethnic",
+      str_starts(coarse, "mr_vl_") ~ "value",
+      TRUE ~ coarse
+    ),
+    group_type = case_when(
+      str_ends(coarse, "sq_bl") ~ "conservative_native",
+      str_ends(coarse, "sq_or") ~ "conservative_migrant",
+      str_ends(coarse, "cl_bl") ~ "liberal_native",
+      str_ends(coarse, "cl_or") ~ "liberal_migrant",
+      TRUE ~ coarse
+    )
+  ) %>%
+  filter(group_type == "liberal_migrant") %>%
+  ggplot(
+    aes(x = coarse_moore, y = m,
+        color = segregation, group = segregation)
+  ) +
+  geom_ribbon(
+    aes(ymin = m - sd,
+        ymax = m + sd,
+        fill = segregation),
+    alpha = 0.2,
+    colour = NA
+  ) +
+  geom_line() +
+  geom_point() +
+  facet_grid(eth_lib_mig ~ eth_lib_nat,
+             labeller = label_both) +
+  theme_bw()
 
 ```
 
